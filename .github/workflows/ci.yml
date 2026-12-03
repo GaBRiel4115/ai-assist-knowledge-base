@@ -1,0 +1,49 @@
+# PIP-001 / PIP-003: gates do Pull Request.
+# ATENÇÃO: REPLACE_WITH_SHA pelo SHA real de cada action (actions fixadas por SHA).
+name: ci
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@REPLACE_WITH_SHA # v4
+      - uses: actions/setup-python@REPLACE_WITH_SHA # v5
+        with:
+          python-version: "3.13"
+      - name: Instalar uv
+        run: python -m pip install uv
+      - name: Instalar dependências (lockfile obrigatório)
+        run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check .
+      - name: Formatação
+        run: uv run ruff format --check .
+      - name: Tipos
+        run: uv run mypy src
+      - name: Testes e cobertura mínima de 70% em services/
+        run: >
+          uv run pytest
+          --cov=src/app_template/services
+          --cov-report=term-missing
+          --cov-fail-under=70
+      # TODO: validação de políticas (policies/*.yaml). Entra quando o validador existir.
+      # - name: Validar políticas
+      #   run: python scripts/policy_check.py --policies ./kb/policies
+
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@REPLACE_WITH_SHA # v4
+      - uses: github/codeql-action/init@REPLACE_WITH_SHA # v3
+        with:
+          languages: python
+      - uses: github/codeql-action/analyze@REPLACE_WITH_SHA # v3

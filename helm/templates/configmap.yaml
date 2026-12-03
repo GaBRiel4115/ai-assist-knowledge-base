@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.app }}-config
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+data:
+  SERVICE_NAME: {{ .Values.app | quote }}
+  ENVIRONMENT: {{ .Values.environment | quote }}
+  {{- range $chave, $valor := .Values.config }}
+  {{ $chave }}: {{ $valor | quote }}
+  {{- end }}

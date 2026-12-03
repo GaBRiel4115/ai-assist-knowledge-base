@@ -1,0 +1,31 @@
+# Valores padrão (dev). O cd.yml define image.tag (SHA do commit), app e environment.
+app: app-template
+owner: time-responsavel
+costCenter: "0000"
+environment: dev
+replicaCount: 1
+
+image:
+  repository: <registry>.azurecr.io/app-template
+  tag: ""  # obrigatório; "latest" é proibido
+
+serviceAccount:
+  clientId: ""  # client id da identidade gerenciada (Workload Identity)
+
+resources:
+  requests: { cpu: "100m", memory: "128Mi" }
+  limits: { cpu: "500m", memory: "512Mi" }
+
+# Variáveis não sensíveis. Segredos vêm do Key Vault (CSI Driver), nunca daqui.
+config:
+  ENTRA_TENANT_ID: ""
+  ENTRA_AUDIENCE: ""
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ""
+
+networkPolicy:
+  ingressNamespace: ingress-nginx
+  egressCidrs: []  # CIDRs dos Private Endpoints e do acesso ao Entra ID

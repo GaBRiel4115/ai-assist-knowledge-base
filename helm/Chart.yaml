@@ -1,0 +1,6 @@
+apiVersion: v2
+name: app-template
+description: Helm chart padrão (ARC-004)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

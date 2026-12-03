@@ -1,0 +1,85 @@
+# PIP-001 / PIP-002: build único da imagem, deploy automático em dev e promoção manual.
+# Autenticação no Azure por OIDC (sem credenciais em secrets). Configure as variáveis do
+# repositório: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, ACR_NAME,
+# AKS_NAME, AKS_RESOURCE_GROUP, APP_NAME. Troque REPLACE_WITH_SHA pelos SHAs reais.
+name: cd
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente de destino
+        type: choice
+        options: [staging, prod]
+        required: true
+      image_tag:
+        description: Tag (SHA do commit) da imagem já publicada
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@REPLACE_WITH_SHA # v4
+      - uses: azure/login@REPLACE_WITH_SHA # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build e push no ACR (tag imutável = SHA do commit)
+        run: az acr build -r "${{ vars.ACR_NAME }}" -t "${{ vars.APP_NAME }}:${{ github.sha }}" .
+
+  deploy-dev:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@REPLACE_WITH_SHA # v4
+      - uses: azure/login@REPLACE_WITH_SHA # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/aks-set-context@REPLACE_WITH_SHA # v4
+        with:
+          cluster-name: ${{ vars.AKS_NAME }}
+          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
+      - name: Deploy em dev
+        run: >
+          helm upgrade --install "${{ vars.APP_NAME }}" ./helm
+          --namespace "${{ vars.APP_NAME }}-dev" --create-namespace
+          --set image.repository="${{ vars.ACR_NAME }}.azurecr.io/${{ vars.APP_NAME }}"
+          --set image.tag="${{ github.sha }}"
+          --set app="${{ vars.APP_NAME }}"
+          --set environment=dev
+
+  promover:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # Os GitHub Environments staging e prod exigem aprovadores (PIP-002).
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@REPLACE_WITH_SHA # v4
+      - uses: azure/login@REPLACE_WITH_SHA # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/aks-set-context@REPLACE_WITH_SHA # v4
+        with:
+          cluster-name: ${{ vars.AKS_NAME }}
+          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
+      - name: Promover a mesma imagem
+        run: >
+          helm upgrade --install "${{ vars.APP_NAME }}" ./helm
+          --namespace "${{ vars.APP_NAME }}-${{ inputs.environment }}" --create-namespace
+          -f ./helm/values-${{ inputs.environment }}.yaml
+          --set image.repository="${{ vars.ACR_NAME }}.azurecr.io/${{ vars.APP_NAME }}"
+          --set image.tag="${{ inputs.image_tag }}"
+          --set app="${{ vars.APP_NAME }}"
