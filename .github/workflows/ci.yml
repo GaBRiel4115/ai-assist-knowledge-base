@@ -1,5 +1,5 @@
 # PIP-001 / PIP-003: gates do Pull Request.
-# ATENÇÃO: REPLACE_WITH_SHA pelo SHA real de cada action (actions fixadas por SHA).
+# ATENÇÃO: troque REPLACE_WITH_SHA pelo SHA real de cada action (actions fixadas por SHA).
 name: ci
 on:
   pull_request:
@@ -31,9 +31,13 @@ jobs:
           --cov=src/app_template/services
           --cov-report=term-missing
           --cov-fail-under=70
-      # TODO: validação de políticas (policies/*.yaml). Entra quando o validador existir.
-      # - name: Validar políticas
-      #   run: python scripts/policy_check.py --policies ./kb/policies
+      - name: Obter as políticas da base de conhecimento
+        uses: actions/checkout@REPLACE_WITH_SHA # v4
+        with:
+          repository: ORG/ai-assist-knowledge-base # ajuste para o repositório da base
+          path: kb
+      - name: Validar políticas (PIP-003)
+        run: python kb/scripts/policy_check.py --policies kb/policies --project .
 
   codeql:
     runs-on: ubuntu-latest
