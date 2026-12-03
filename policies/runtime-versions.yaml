@@ -1,0 +1,15 @@
+# Versões de runtime permitidas (ver ARC-002)
+nodejs:
+  allowed: ["24"]
+  typescript_required: true
+  package_manager: npm
+  lockfile: package-lock.json
+python:
+  allowed: ["3.12", "3.13"]
+  package_manager: uv
+  lockfile: uv.lock
+container:
+  base_images:
+    nodejs: "<registry>.azurecr.io/base/node:24-slim"
+    python: "<registry>.azurecr.io/base/python:3.13-slim"
+  forbid_tag_latest: true
