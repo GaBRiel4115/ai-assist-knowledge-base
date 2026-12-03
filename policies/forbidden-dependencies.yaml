@@ -1,0 +1,27 @@
+# Dependências proibidas. A esteira bloqueia o PR se alguma aparecer.
+nodejs:
+  - name: request
+    reason: "Descontinuado. Usar fetch nativo ou undici."
+  - name: express
+    reason: "Fora da stack aprovada. Usar Fastify (ARC-002)."
+  - name: md5
+    reason: "Algoritmo fraco (SEC-007)."
+  - name: jsonwebtoken
+    reason: "Usar jose para validação de tokens (SEC-001)."
+  - name: node-serialize
+    reason: "Desserialização insegura (SEC-007)."
+python:
+  - name: pycrypto
+    reason: "Sem manutenção. Usar cryptography."
+  - name: requests
+    reason: "Padronizado httpx (ARC-002)."
+  - name: flask
+    reason: "Fora da stack aprovada. Usar FastAPI (ARC-002)."
+  - name: pyyaml
+    reason: "Permitido apenas com yaml.safe_load; preferir ruamel.yaml. Exige aprovação."
+  - name: openai
+    reason: "Acesso a modelos de IA apenas via Foundry corporativo (SEC-006)."
+patterns:
+  # bloqueio de pacotes de telemetria/analytics de terceiros
+  - "*analytics*"
+  - "*tracking*"
